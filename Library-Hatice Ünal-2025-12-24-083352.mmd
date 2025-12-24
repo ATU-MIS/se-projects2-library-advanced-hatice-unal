@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor Üye
+    participant Sistem as Kütüphane Sistemi
+    participant MemberRepo as Üyelik Bilgisi
+    participant BookDB as Kütüphane Veritabanı
+
+    Üye ->> Sistem: Kitap ödünç alma isteği
+    Sistem ->> MemberRepo: Üyelik bilgilerini doğrula
+    Note over MemberRepo: Üyelik doğrulaması bekleniyor
+    MemberRepo -->> Sistem: Üyelik durumu
+
+    alt Üyelik geçerli mi?
+        Sistem ->> BookDB: Kitap bilgilerini sorgula
+        Note over BookDB: Kitap bilgileri bekleniyor
+        BookDB -->> Sistem: Kitap bilgileri (stok durumu)
+
+        alt Kitap sistemde mevcut mu?
+            alt Stok durumu = Available
+                Sistem ->> Sistem: Ödünç alma koşullarını kontrol et
+                Sistem ->> BookDB: Kitabı Reserved yap
+                Sistem ->> Sistem: İade tarihini hesapla
+                Sistem ->> BookDB: Ödünç kaydı oluştur
+                Sistem ->> BookDB: Stok durumunu Borrowed yap
+                Sistem -->> Üye: Ödünç alma başarılı
+            else Stok durumu = Borrowed
+                Sistem -->> Üye: Kitap şu anda ödünçte
+            else Stok durumu = Reserved
+                Sistem -->> Üye: Kitap başka bir üye için rezerve
+            end
+        else Kitap sistemde yok
+            Sistem -->> Üye: Kitap bulunamadı
+        end
+    else Üyelik geçersiz / süresi dolmuş
+        Sistem -->> Üye: Üyelik doğrulanamadı
+    end
